@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `agkan task list` now shows `Children: N (status counts)` for tasks that have children, `task list --json` adds a `children` object (`total`, `by_status`, `completed`) to those tasks, and board cards show `completed/total children done`. Only direct, non-archived children are counted, regardless of list filters; `done` and `closed` count as completed
+
 ## [3.35.0] - 2026-12-22
 
 ### Added
