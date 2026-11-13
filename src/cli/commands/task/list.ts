@@ -14,6 +14,7 @@ import { resolveTag } from '../../utils/tag-resolver';
 import { getStatusColor, formatDate } from '../../../utils/format';
 import { createFormatter } from '../../utils/output-formatter';
 import { ValidationError } from '../../../errors';
+import { summarizeChildren, formatChildSummary } from '../../../utils/child-summary';
 
 type TaskTagMap = Map<number, Array<{ id: number; name: string }>>;
 type MetadataMap = Map<number, Array<{ key: string; value: string }>>;
@@ -297,11 +298,12 @@ function buildListJsonOutput(
   },
   tagIds: number[] | undefined,
   taskById: TaskByIdMap,
+  childrenByParentId: ChildrenMap,
   allTaskTags: TaskTagMap,
   allTasksMetadata: MetadataMap
 ): object {
   const tasksWithRelations = displayTasks.map((task) =>
-    buildTaskWithRelations(task, taskById, allTaskTags, allTasksMetadata)
+    buildTaskWithRelations(task, taskById, childrenByParentId, allTaskTags, allTasksMetadata)
   );
 
   return {
@@ -328,14 +330,18 @@ function buildListJsonOutput(
 function buildTaskWithRelations(
   task: TaskRecord,
   taskById: TaskByIdMap,
+  childrenByParentId: ChildrenMap,
   allTaskTags: TaskTagMap,
   allTasksMetadata: MetadataMap
 ): object {
   const parent = task.parent_id ? (taskById.get(task.parent_id) ?? null) : null;
+  // childrenByParentId is built from the unfiltered task set, so list filters do not affect the summary.
+  const children = summarizeChildren(childrenByParentId.get(task.id) ?? []);
 
   return {
     ...mapTaskFields(task, allTaskTags, allTasksMetadata),
     parent: parent ? { id: parent.id, title: parent.title, status: parent.status } : null,
+    ...(children ? { children } : {}),
   };
 }
 
@@ -563,6 +569,15 @@ function printTaskParent(task: TaskRecord, taskById: TaskByIdMap): void {
 }
 
 /**
+ * Print the children count and per-status breakdown for tasks that have children.
+ */
+function printTaskChildren(task: TaskRecord, childrenByParentId: ChildrenMap): void {
+  const summary = summarizeChildren(childrenByParentId.get(task.id) ?? []);
+  if (!summary) return;
+  console.log(`  ${chalk.bold('Children:')} ${formatChildSummary(summary)}`);
+}
+
+/**
  * Print task tags.
  */
 function printTaskTags(taskId: number, allTaskTags: TaskTagMap): void {
@@ -612,6 +627,7 @@ function printTaskSeparator(isLast: boolean): void {
 function printTaskRow(
   task: TaskRecord,
   taskById: TaskByIdMap,
+  childrenByParentId: ChildrenMap,
   allTaskTags: TaskTagMap,
   allTasksMetadata: MetadataMap,
   isLast: boolean
@@ -619,6 +635,7 @@ function printTaskRow(
   printTaskHeader(task);
   printTaskPersonInfo(task);
   printTaskParent(task, taskById);
+  printTaskChildren(task, childrenByParentId);
   printTaskPriority(task);
   printTaskTags(task.id, allTaskTags);
   printTaskMetadata(task.id, allTasksMetadata);
@@ -876,18 +893,20 @@ function handleListView(
   options: Record<string, unknown>,
   tagIds: number[] | undefined,
   taskById: TaskByIdMap,
+  childrenByParentId: ChildrenMap,
   allTaskTags: TaskTagMap,
   allTasksMetadata: MetadataMap,
   formatter: ReturnType<typeof createFormatter>
 ): void {
   formatter.output(
-    () => buildListJsonOutput(displayTasks, options, tagIds, taskById, allTaskTags, allTasksMetadata),
+    () =>
+      buildListJsonOutput(displayTasks, options, tagIds, taskById, childrenByParentId, allTaskTags, allTasksMetadata),
     () => {
       console.log(chalk.bold(`\nFound ${displayTasks.length} task(s):\n`));
       console.log(chalk.bold('─'.repeat(80)));
       displayTasks.forEach((task, index) => {
         const isLast = index === displayTasks.length - 1;
-        printTaskRow(task, taskById, allTaskTags, allTasksMetadata, isLast);
+        printTaskRow(task, taskById, childrenByParentId, allTaskTags, allTasksMetadata, isLast);
       });
       console.log('\n');
     }
@@ -1170,7 +1189,16 @@ async function executeListAction(
       formatter
     );
   } else {
-    handleListView(displayTasks, options, tagIds, taskById, allTaskTags, allTasksMetadata, formatter);
+    handleListView(
+      displayTasks,
+      options,
+      tagIds,
+      taskById,
+      childrenByParentId,
+      allTaskTags,
+      allTasksMetadata,
+      formatter
+    );
   }
 }
 
