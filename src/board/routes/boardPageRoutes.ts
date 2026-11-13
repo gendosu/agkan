@@ -8,6 +8,7 @@ import {
   buildBlockMap,
 } from '../boardRenderer';
 import { readBoardConfig } from '../boardConfig';
+import { buildChildSummaryMap } from '../../utils/child-summary';
 import { BoardServices, NON_ARCHIVE_STATUSES } from './shared';
 
 type BoardCardFilters = {
@@ -56,7 +57,16 @@ export function registerBoardPageRoutes(app: Hono, services: BoardServices): voi
     const boardConfig = readBoardConfig(configDir);
     const blockMap = buildBlockMap(tbs.getAllBlocks());
     try {
-      return c.html(renderBoard(tasksByStatus, tts.getAllTaskTags(), boardTitle, boardConfig.theme, blockMap));
+      return c.html(
+        renderBoard(
+          tasksByStatus,
+          tts.getAllTaskTags(),
+          boardTitle,
+          boardConfig.theme,
+          blockMap,
+          buildChildSummaryMap(ts.listTasks({}, 'id', 'asc'))
+        )
+      );
     } catch (e) {
       console.error('[boardPageRoutes] failed to render the board:', e);
       return c.text(e instanceof Error ? e.message : 'Failed to render the board', 500);
@@ -166,7 +176,12 @@ export function registerBoardPageRoutes(app: Hono, services: BoardServices): voi
     });
     const tasksByStatus = buildTasksByStatus(ts.listTasks(filters, 'id', 'asc'));
     const blockMap = buildBlockMap(tbs.getAllBlocks());
-    const columns = buildBoardCardsPayload(tasksByStatus, tts.getAllTaskTags(), blockMap);
+    const columns = buildBoardCardsPayload(
+      tasksByStatus,
+      tts.getAllTaskTags(),
+      blockMap,
+      buildChildSummaryMap(ts.listTasks({}, 'id', 'asc'))
+    );
     return c.json({ columns });
   });
 

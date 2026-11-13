@@ -87,6 +87,24 @@ describe('STATUS_COLORS', () => {
   });
 });
 
+describe('renderCard children summary', () => {
+  it('shows completed/total and data-children when the task has children', () => {
+    const html = renderCard(makeTask({ id: 1 }), [], [], [], {
+      total: 8,
+      by_status: { done: 6, closed: 1, backlog: 1 },
+      completed: 7,
+    });
+    expect(html).toContain('7/8 children done');
+    expect(html).toContain('data-children="7/8"');
+  });
+
+  it('renders nothing extra for tasks without children', () => {
+    const html = renderCard(makeTask({ id: 1 }), []);
+    expect(html).not.toContain('card-children');
+    expect(html).not.toContain('data-children');
+  });
+});
+
 describe('renderCard', () => {
   it('renders a card with task id and title', () => {
     const task = makeTask({ id: 42, title: 'My Task' });

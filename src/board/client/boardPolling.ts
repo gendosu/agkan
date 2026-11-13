@@ -109,6 +109,7 @@ interface CardWatchAttrs {
   tagIds: string;
   blockedBy: string;
   blocking: string;
+  children: string;
 }
 
 function readCardWatchAttrs(card: HTMLElement): CardWatchAttrs {
@@ -117,12 +118,17 @@ function readCardWatchAttrs(card: HTMLElement): CardWatchAttrs {
     tagIds: card.dataset.tagIds ?? '',
     blockedBy: card.dataset.blockedBy ?? '',
     blocking: card.dataset.blocking ?? '',
+    children: card.dataset.children ?? '',
   };
 }
 
 function cardWatchAttrsEqual(a: CardWatchAttrs, b: CardWatchAttrs): boolean {
   return (
-    a.updatedAt === b.updatedAt && a.tagIds === b.tagIds && a.blockedBy === b.blockedBy && a.blocking === b.blocking
+    a.updatedAt === b.updatedAt &&
+    a.tagIds === b.tagIds &&
+    a.blockedBy === b.blockedBy &&
+    a.blocking === b.blocking &&
+    a.children === b.children
   );
 }
 

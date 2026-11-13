@@ -1564,6 +1564,47 @@ describe('GET /api/board/stream', () => {
   });
 });
 
+describe('board cards children summary', () => {
+  function seedParent(services: BoardServices) {
+    const parent = services.ts.createTask({ title: 'Parent', status: 'in_progress' });
+    services.ts.createTask({ title: 'C1', status: 'done', parent_id: parent.id });
+    services.ts.createTask({ title: 'C2', status: 'closed', parent_id: parent.id });
+    services.ts.createTask({ title: 'C3', status: 'backlog', parent_id: parent.id });
+    return parent;
+  }
+
+  it('shows completed/total on the parent card and not on childless cards', async () => {
+    const services = buildServices();
+    seedParent(services);
+    services.ts.createTask({ title: 'Leaf', status: 'ready' });
+    const app = buildApp(services);
+    const data = (await (await app.fetch(new Request('http://localhost/api/board/cards'))).json()) as {
+      columns: Array<{ status: string; html: string }>;
+    };
+    const all = data.columns.map((c) => c.html).join('');
+    expect(all.match(/children done/g)).toHaveLength(1);
+    expect(all).toContain('2/3 children done');
+  });
+
+  it('counts children hidden by the card filters', async () => {
+    const services = buildServices();
+    const parent = seedParent(services);
+    services.ts.updateTask(parent.id, { priority: 'high' });
+    const app = buildApp(services);
+    const data = (await (await app.fetch(new Request('http://localhost/api/board/cards?priority=high'))).json()) as {
+      columns: Array<{ html: string }>;
+    };
+    expect(data.columns.map((c) => c.html).join('')).toContain('2/3 children done');
+  });
+
+  it('renders the summary in the initial page too', async () => {
+    const services = buildServices();
+    seedParent(services);
+    const html = await (await buildApp(services).fetch(new Request('http://localhost/'))).text();
+    expect(html).toContain('2/3 children done');
+  });
+});
+
 describe('GET /api/board/cards', () => {
   it('returns columns array with all statuses', async () => {
     const app = buildApp(buildServices());
