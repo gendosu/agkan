@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Add `gpt-6.3-astra` to the built-in Codex `modelCatalog` with efforts `low`, `medium`, `high`, `xhigh`, `max`, `ultra`, and `persistent`, and list it in the `agkan init` configuration template and the English/Japanese configuration and CLI reference docs
+
 ## [3.33.0] - 2026-11-18
 
 ### Added

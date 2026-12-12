@@ -75,6 +75,9 @@ models:
 #     model: haiku
 #     efforts: [low, medium, high, xhigh, max]
 #   - cli: codex
+#     model: gpt-6.3-astra
+#     efforts: [low, medium, high, xhigh, max, ultra, persistent]
+#   - cli: codex
 #     model: gpt-6.2-sol
 #     efforts: [low, medium, high, xhigh, max, ultra]
 #   - cli: codex
