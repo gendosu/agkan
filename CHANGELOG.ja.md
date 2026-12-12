@@ -7,8 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.34.0] - 2026-12-12
+
 ### 追加
-- 組み込みの Codex `modelCatalog` に `gpt-6.3-astra`（effort は `low`, `medium`, `high`, `xhigh`, `max`, `ultra`, `persistent`）を追加し、`agkan init` の設定テンプレートと英語・日本語の設定リファレンス・CLI リファレンスにも載せた
+- 組み込みの Codex `modelCatalog` に `gpt-6.3-astra`（effort は `low`, `medium`, `high`, `xhigh`, `max`, `ultra`, `persistent`）を追加し、`agkan init` の設定テンプレートと英語・日本語の設定リファレンス・CLI リファレンスにも載せた (#481)
 
 ## [3.33.0] - 2026-11-18
 
