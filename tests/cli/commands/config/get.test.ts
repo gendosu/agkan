@@ -64,6 +64,11 @@ describe('setupConfigGetCommand', () => {
       { cli: 'claude', model: 'opus', efforts: ['low', 'medium', 'high', 'xhigh', 'max'] },
       { cli: 'claude', model: 'sonnet', efforts: ['low', 'medium', 'high', 'xhigh', 'max'] },
       { cli: 'claude', model: 'haiku', efforts: ['low', 'medium', 'high', 'xhigh', 'max'] },
+      {
+        cli: 'codex',
+        model: 'gpt-6.3-astra',
+        efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'],
+      },
       { cli: 'codex', model: 'gpt-6.2-sol', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'] },
       { cli: 'codex', model: 'gpt-6.2-astra', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'] },
       { cli: 'codex', model: 'gpt-6.1-terra', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'] },

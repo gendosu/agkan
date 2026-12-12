@@ -15,12 +15,13 @@ const CODEX_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
 const CATALOG_WITH_CODEX: ModelCatalogEntry[] = DEFAULT_MODEL_CATALOG.map((e) => ({ ...e, efforts: [...e.efforts] }));
 
 describe('DEFAULT_MODEL_CATALOG', () => {
-  it('lists the four claude models, ten codex models, agy models, then the grok models', () => {
+  it('lists the four claude models, eleven codex models, agy models, then the grok models', () => {
     expect(DEFAULT_MODEL_CATALOG.map((e) => `${e.cli}[${e.model}]`)).toEqual([
       'claude[fable]',
       'claude[opus]',
       'claude[sonnet]',
       'claude[haiku]',
+      'codex[gpt-6.3-astra]',
       'codex[gpt-6.2-sol]',
       'codex[gpt-6.2-astra]',
       'codex[gpt-6.1-terra]',
@@ -56,6 +57,7 @@ describe('DEFAULT_MODEL_CATALOG', () => {
       DEFAULT_MODEL_CATALOG.filter((e) => e.cli === 'codex').map((e) => [e.model, e.efforts])
     );
     expect(codexEfforts).toEqual({
+      'gpt-6.3-astra': ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'],
       'gpt-6.2-sol': CODEX_EFFORTS,
       'gpt-6.2-astra': CODEX_EFFORTS,
       'gpt-6.1-terra': CODEX_EFFORTS,
@@ -188,7 +190,7 @@ describe('findCatalogEntry', () => {
 describe('effortsForDefaultCli', () => {
   it('unions the efforts of every row for the cli, in order, without duplicates', () => {
     expect(effortsForDefaultCli([...DEFAULT_MODEL_CATALOG], 'claude')).toEqual(CLAUDE_EFFORTS);
-    expect(effortsForDefaultCli(CATALOG_WITH_CODEX, 'codex')).toEqual(CODEX_EFFORTS);
+    expect(effortsForDefaultCli(CATALOG_WITH_CODEX, 'codex')).toEqual([...CODEX_EFFORTS, 'persistent']);
   });
 
   it('returns an empty list when no row belongs to the cli', () => {

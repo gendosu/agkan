@@ -14,8 +14,9 @@ export interface ModelCatalogEntry {
 }
 
 const CLAUDE_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
-// Reasoning efforts the Codex CLI accepts for each model (its models list as of codex-cli 0.169.1).
+// Reasoning efforts the Codex CLI accepts for each model (its models list as of codex-cli 0.177.3).
 const CODEX_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
+const CODEX_EFFORTS_WITH_PERSISTENT = [...CODEX_EFFORTS, 'persistent'];
 const CODEX_EFFORTS_NO_ULTRA = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 // `agy models` (agy 1.5.10) lists most ids with the reasoning effort baked in (e.g.
@@ -45,6 +46,7 @@ export const DEFAULT_MODEL_CATALOG: readonly ModelCatalogEntry[] = [
   { cli: 'claude', model: 'opus', efforts: CLAUDE_EFFORTS },
   { cli: 'claude', model: 'sonnet', efforts: CLAUDE_EFFORTS },
   { cli: 'claude', model: 'haiku', efforts: CLAUDE_EFFORTS },
+  { cli: 'codex', model: 'gpt-6.3-astra', efforts: CODEX_EFFORTS_WITH_PERSISTENT },
   { cli: 'codex', model: 'gpt-6.2-sol', efforts: CODEX_EFFORTS },
   { cli: 'codex', model: 'gpt-6.2-astra', efforts: CODEX_EFFORTS },
   { cli: 'codex', model: 'gpt-6.1-terra', efforts: CODEX_EFFORTS },
