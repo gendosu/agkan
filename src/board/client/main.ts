@@ -4,7 +4,7 @@ import { initDragDrop } from './dragDrop';
 import { initAutoScroll } from './autoScroll';
 import { initAddTaskModal } from './addTaskModal';
 import { initContextMenu } from './contextMenu';
-import { initDetailPanel, openTaskDetail, switchTab, updateTerminalTabUi } from './detailPanel';
+import { closeDetailPanel, initDetailPanel, openTaskDetail, switchTab, updateTerminalTabUi } from './detailPanel';
 import { initBoardPolling } from './boardPolling';
 import { initFilters } from './filters';
 import { initBurgerMenu } from './burgerMenu';
@@ -13,6 +13,7 @@ import { initClaudeButton, registerClaudeButtonDetailHooks } from './claudeButto
 import { initAttentionStream } from './attentionIndicator';
 import { initBulkRunButton } from './bulkRunButton';
 import { initBoardStream } from './boardStream';
+import { initTaskUrl } from './taskUrl';
 
 initBoardStream();
 initDragDrop();
@@ -32,3 +33,4 @@ registerClaudeButtonDetailHooks({
 initClaudeButton();
 initBulkRunButton();
 initAttentionStream();
+initTaskUrl({ openTaskDetail, closeDetailPanel });
