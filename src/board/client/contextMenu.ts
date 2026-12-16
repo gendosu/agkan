@@ -2,6 +2,7 @@
 
 import { showToast } from './utils';
 import { updateCount } from './dragDrop';
+import { closeDetailPanel, getDetailTaskId } from './detailPanel';
 
 async function deleteCard(card: HTMLElement): Promise<void> {
   const taskId = card.dataset.id!;
@@ -10,6 +11,7 @@ async function deleteCard(card: HTMLElement): Promise<void> {
 
   card.remove();
   updateCount(status);
+  if (getDetailTaskId() === Number(taskId)) closeDetailPanel();
 
   try {
     const res = await fetch('/api/tasks/' + taskId, { method: 'DELETE' });

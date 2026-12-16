@@ -15,8 +15,14 @@ vi.mock('../../../src/board/client/dragDrop', () => ({
   updateCount: vi.fn(),
 }));
 
+vi.mock('../../../src/board/client/detailPanel', () => ({
+  getDetailTaskId: vi.fn(),
+  closeDetailPanel: vi.fn(),
+}));
+
 import { showToast } from '../../../src/board/client/utils';
 import { updateCount } from '../../../src/board/client/dragDrop';
+import { closeDetailPanel, getDetailTaskId } from '../../../src/board/client/detailPanel';
 
 function setupDOM(): void {
   document.body.innerHTML = `
@@ -145,6 +151,24 @@ describe('ctx-delete click with confirmation', () => {
 
     expect(fetch).not.toHaveBeenCalled();
     expect(card.isConnected).toBe(true);
+  });
+
+  it.each([
+    [1, 1],
+    [2, 0],
+    [null, 0],
+  ])('with task %s open in the detail panel, deleting task 1 closes the panel %i time(s)', (openTaskId, closes) => {
+    vi.mocked(closeDetailPanel).mockClear();
+    vi.mocked(getDetailTaskId).mockReturnValue(openTaskId);
+    vi.mocked(confirm).mockReturnValue(true);
+    vi.mocked(fetch).mockResolvedValue({ ok: true } as Response);
+    initContextMenu();
+
+    const card = document.querySelector<HTMLElement>('[data-id="1"]')!;
+    card.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
+    document.getElementById('ctx-delete')!.click();
+
+    expect(closeDetailPanel).toHaveBeenCalledTimes(closes);
   });
 
   it('removes card and calls updateCount when confirm is accepted', async () => {
