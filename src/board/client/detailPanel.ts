@@ -743,6 +743,12 @@ export function renderDetailPanel(data: TaskDetail): void {
   switchTab(lastTab);
 }
 
+function reportOpenFailure(taskId: string, err: unknown): void {
+  console.error('[agkan] openTaskDetail failed for task', taskId, err);
+  showToast('Failed to load task details');
+  if (clearUrlIfPointsTo(Number(taskId))) closeDetailPanel();
+}
+
 export async function openTaskDetail(taskId: string): Promise<void> {
   const detailPanel = document.getElementById('detail-panel') as HTMLElement;
   const PANEL_DEFAULT_WIDTH = 400;
@@ -768,9 +774,7 @@ export async function openTaskDetail(taskId: string): Promise<void> {
   } catch (err) {
     if (signal.aborted) return;
     if (err instanceof DOMException && err.name === 'AbortError') return;
-    console.error('[agkan] openTaskDetail failed for task', taskId, err);
-    showToast('Failed to load task details');
-    if (clearUrlIfPointsTo(Number(taskId))) closeDetailPanel();
+    reportOpenFailure(taskId, err);
   } finally {
     if (currentFetchController === controller) currentFetchController = null;
   }
