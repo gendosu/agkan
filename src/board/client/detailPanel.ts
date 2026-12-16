@@ -34,6 +34,7 @@ import { getRunningTaskIds } from './claudeButton';
 import { initBranchSelector, type BranchSelector } from './branchSelector';
 import { wireModelEffortSync } from './modelOptions';
 import { createMarkdownEditor, type MarkdownEditorInstance } from './markdownEditor';
+import { clearUrlIfPointsTo, syncUrlToTask } from './taskUrl';
 
 // State
 let detailTaskId: number | null = null;
@@ -221,6 +222,8 @@ export function setActiveCard(taskId: number | null): void {
 }
 
 export function closeDetailPanel(): void {
+  currentFetchController?.abort();
+  currentFetchController = null;
   branchSelector?.flush();
   detailPanelRevision++;
   closeRunLogStream();
@@ -236,6 +239,7 @@ export function closeDetailPanel(): void {
   setActiveCard(null);
   detailTaskId = null;
   branchSelector = null;
+  syncUrlToTask(null);
 }
 
 export function switchTab(tabName: string): void {
@@ -746,26 +750,29 @@ export async function openTaskDetail(taskId: string): Promise<void> {
   // Set active card immediately to prevent flickering during concurrent clicks
   setActiveCard(Number(taskId));
 
-  // Cancel any in-flight fetch from a previous click
-  if (currentFetchController) {
-    currentFetchController.abort();
-  }
-  currentFetchController = new AbortController();
-  const { signal } = currentFetchController;
+  currentFetchController?.abort();
+  const controller = new AbortController();
+  currentFetchController = controller;
+  const { signal } = controller;
 
   try {
     const data = await fetchTaskDetail(taskId, signal);
-    currentFetchController = null;
+    if (signal.aborted) return;
     renderDetailPanel(data);
     if (!detailPanel.classList.contains('open')) {
       const preferredWidth = detailPanel.dataset.preferredWidth || String(PANEL_DEFAULT_WIDTH);
       detailPanel.style.width = preferredWidth + 'px';
       detailPanel.classList.add('open');
     }
+    syncUrlToTask(Number(taskId));
   } catch (err) {
+    if (signal.aborted) return;
     if (err instanceof DOMException && err.name === 'AbortError') return;
     console.error('[agkan] openTaskDetail failed for task', taskId, err);
     showToast('Failed to load task details');
+    clearUrlIfPointsTo(Number(taskId));
+  } finally {
+    if (currentFetchController === controller) currentFetchController = null;
   }
 }
 

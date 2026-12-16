@@ -2823,6 +2823,88 @@ describe('handleRunLogToggle', () => {
   });
 });
 
+describe('task URL sync', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    setupMinimalBoardDOM();
+    document.body.insertAdjacentHTML('beforeend', '<div id="toast"></div>');
+    history.replaceState(null, '', '/');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        json: async () =>
+          url === '/api/tasks/42'
+            ? makeTaskDetail({ task: { ...makeTaskDetail().task, id: 42 } })
+            : { comments: [], tags: [] },
+      }))
+    );
+  });
+
+  afterEach(() => {
+    history.replaceState(null, '', '/');
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('pushes the task URL when the detail opens', async () => {
+    const { openTaskDetail } = await import('../../../src/board/client/detailPanel');
+    await openTaskDetail('42');
+    expect(location.pathname).toBe('/tasks/42');
+  });
+
+  it('does not add a history entry when the same task opens again', async () => {
+    const { openTaskDetail } = await import('../../../src/board/client/detailPanel');
+    await openTaskDetail('42');
+    const before = history.length;
+    await openTaskDetail('42');
+    expect(history.length).toBe(before);
+  });
+
+  it('returns to / when the detail closes', async () => {
+    const { closeDetailPanel, openTaskDetail } = await import('../../../src/board/client/detailPanel');
+    await openTaskDetail('42');
+    closeDetailPanel();
+    expect(location.pathname).toBe('/');
+  });
+
+  it('keeps the panel closed if a pending detail fetch resolves after closing', async () => {
+    const { closeDetailPanel, openTaskDetail } = await import('../../../src/board/client/detailPanel');
+    const opening = openTaskDetail('42');
+    closeDetailPanel();
+    await opening;
+    expect(location.pathname).toBe('/');
+    expect(document.getElementById('detail-panel')?.classList.contains('open')).toBe(false);
+  });
+
+  it.each([
+    ['/tasks/99999', '99999', '/'],
+    ['/tasks/42', '7', '/tasks/42'],
+  ])('handles a 404 at %s for task %s', async (path, id, expected) => {
+    history.replaceState(null, '', path);
+    const before = history.length;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 404 }));
+
+    const { openTaskDetail } = await import('../../../src/board/client/detailPanel');
+    await openTaskDetail(id);
+
+    expect(location.pathname).toBe(expected);
+    expect(history.length).toBe(before);
+    expect(document.getElementById('toast')?.textContent).toBe('Failed to load task details');
+  });
+
+  it('leaves the URL alone when opening a task is aborted', async () => {
+    history.replaceState(null, '', '/tasks/42');
+    vi.mocked(fetch).mockRejectedValueOnce(new DOMException('aborted', 'AbortError'));
+
+    const { openTaskDetail } = await import('../../../src/board/client/detailPanel');
+    await openTaskDetail('42');
+
+    expect(location.pathname).toBe('/tasks/42');
+  });
+});
+
 describe('openTaskDetail - additional error paths', () => {
   beforeEach(() => {
     vi.resetModules();
