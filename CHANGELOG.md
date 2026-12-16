@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Board: open a task's detail panel from its URL (`/tasks/<id>`). The URL follows the open task, so it can be shared, reloaded, and navigated with Back and Forward.
+
 ## [3.34.0] - 2026-12-12
 
 ### Added
