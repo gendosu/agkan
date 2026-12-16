@@ -13,3 +13,17 @@ export function clearUrlIfPointsTo(taskId: number): void {
     history.replaceState(null, '', '/');
   }
 }
+
+export function initTaskUrl(handlers: {
+  openTaskDetail: (taskId: string) => Promise<void>;
+  closeDetailPanel: () => void;
+}): void {
+  const initialTaskId = parseTaskIdFromPath(location.pathname);
+  if (initialTaskId !== null) void handlers.openTaskDetail(String(initialTaskId));
+
+  window.addEventListener('popstate', () => {
+    const taskId = parseTaskIdFromPath(location.pathname);
+    if (taskId === null) handlers.closeDetailPanel();
+    else void handlers.openTaskDetail(String(taskId));
+  });
+}

@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clearUrlIfPointsTo, parseTaskIdFromPath, syncUrlToTask } from '../../../src/board/client/taskUrl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearUrlIfPointsTo, initTaskUrl, parseTaskIdFromPath, syncUrlToTask } from '../../../src/board/client/taskUrl';
 
 beforeEach(() => {
   history.replaceState(null, '', '/');
@@ -68,5 +68,57 @@ describe('clearUrlIfPointsTo', () => {
     history.replaceState(null, '', '/tasks/7');
     clearUrlIfPointsTo(42);
     expect(location.pathname).toBe('/tasks/7');
+  });
+});
+
+describe('initTaskUrl', () => {
+  const handlers = {
+    openTaskDetail: vi.fn(async (id: string) => {
+      syncUrlToTask(Number(id));
+    }),
+    closeDetailPanel: vi.fn(),
+  };
+
+  beforeEach(() => {
+    handlers.openTaskDetail.mockClear();
+    handlers.closeDetailPanel.mockClear();
+    vi.spyOn(window, 'addEventListener');
+  });
+
+  afterEach(() => {
+    for (const [type, listener] of vi.mocked(window.addEventListener).mock.calls) {
+      if (type === 'popstate') window.removeEventListener(type, listener);
+    }
+    vi.restoreAllMocks();
+  });
+
+  it('opens the task named in the initial URL', () => {
+    history.replaceState(null, '', '/tasks/42');
+    initTaskUrl(handlers);
+    expect(handlers.openTaskDetail).toHaveBeenCalledExactlyOnceWith('42');
+    expect(handlers.closeDetailPanel).not.toHaveBeenCalled();
+  });
+
+  it('leaves the panel alone on initial load at /', () => {
+    initTaskUrl(handlers);
+    expect(handlers.openTaskDetail).not.toHaveBeenCalled();
+    expect(handlers.closeDetailPanel).not.toHaveBeenCalled();
+  });
+
+  it('opens the task named by popstate without pushing a history entry', () => {
+    initTaskUrl(handlers);
+    history.pushState(null, '', '/tasks/7');
+    const before = history.length;
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(handlers.openTaskDetail).toHaveBeenCalledExactlyOnceWith('7');
+    expect(history.length).toBe(before);
+  });
+
+  it('closes the panel when popstate returns to /', () => {
+    history.replaceState(null, '', '/tasks/42');
+    initTaskUrl(handlers);
+    history.replaceState(null, '', '/');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(handlers.closeDetailPanel).toHaveBeenCalledOnce();
   });
 });

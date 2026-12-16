@@ -26,6 +26,7 @@ vi.mock('../../../src/board/client/contextMenu', () => ({
 vi.mock('../../../src/board/client/detailPanel', () => ({
   initDetailPanel: vi.fn(),
   openTaskDetail: vi.fn(),
+  closeDetailPanel: vi.fn(),
   switchTab: vi.fn(),
   updateTerminalTabUi: vi.fn(),
 }));
@@ -64,6 +65,10 @@ vi.mock('../../../src/board/client/boardStream', () => ({
   addBoardStreamListener: vi.fn(),
 }));
 
+vi.mock('../../../src/board/client/taskUrl', () => ({
+  initTaskUrl: vi.fn(),
+}));
+
 // Import main.ts — this executes the module-level init calls
 import '../../../src/board/client/main';
 
@@ -71,7 +76,13 @@ import { initDragDrop } from '../../../src/board/client/dragDrop';
 import { initAutoScroll } from '../../../src/board/client/autoScroll';
 import { initAddTaskModal } from '../../../src/board/client/addTaskModal';
 import { initContextMenu } from '../../../src/board/client/contextMenu';
-import { initDetailPanel, openTaskDetail, switchTab, updateTerminalTabUi } from '../../../src/board/client/detailPanel';
+import {
+  closeDetailPanel,
+  initDetailPanel,
+  openTaskDetail,
+  switchTab,
+  updateTerminalTabUi,
+} from '../../../src/board/client/detailPanel';
 import { initBoardPolling } from '../../../src/board/client/boardPolling';
 import { initFilters } from '../../../src/board/client/filters';
 import { initBurgerMenu } from '../../../src/board/client/burgerMenu';
@@ -79,6 +90,7 @@ import { initDependencyVisualization } from '../../../src/board/client/dependenc
 import { initClaudeButton, registerClaudeButtonDetailHooks } from '../../../src/board/client/claudeButton';
 import { initAttentionStream } from '../../../src/board/client/attentionIndicator';
 import { initBulkRunButton } from '../../../src/board/client/bulkRunButton';
+import { initTaskUrl } from '../../../src/board/client/taskUrl';
 
 describe('main.ts entry point smoke test', () => {
   it('calls initDragDrop on load', () => {
@@ -127,6 +139,11 @@ describe('main.ts entry point smoke test', () => {
 
   it('calls initAttentionStream on load', () => {
     expect(initAttentionStream).toHaveBeenCalledOnce();
+  });
+
+  it('initializes task URL handling with the detail panel hooks after the other initializers', () => {
+    expect(initTaskUrl).toHaveBeenCalledExactlyOnceWith({ openTaskDetail, closeDetailPanel });
+    expect(initTaskUrl).toHaveBeenCalledAfter(initAttentionStream);
   });
 
   it('calls registerClaudeButtonDetailHooks with detail panel hooks', () => {
