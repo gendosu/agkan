@@ -1655,6 +1655,21 @@ describe('GET /api/board/cards', () => {
 });
 
 describe('GET /', () => {
+  it('serves the board page at /tasks/<id>', async () => {
+    const app = buildApp(buildServices());
+    const root = await (await app.request('/')).text();
+    for (const path of ['/tasks/42', '/tasks/042']) {
+      const res = await app.request(path);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe(root);
+    }
+  });
+
+  it.each(['/tasks/abc', '/tasks/42abc', '/tasks/42/'])('returns 404 for %s', async (path) => {
+    const app = buildApp(buildServices());
+    expect((await app.request(path)).status).toBe(404);
+  });
+
   it('returns HTML board page', async () => {
     const app = buildApp(buildServices());
     const res = await app.fetch(new Request('http://localhost/'));

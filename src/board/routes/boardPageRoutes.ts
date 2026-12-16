@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Context, Hono } from 'hono';
 import { TaskStatus } from '../../models';
 import {
   buildTasksByStatus,
@@ -51,7 +51,7 @@ function parseBoardCardFilters(query: {
 export function registerBoardPageRoutes(app: Hono, services: BoardServices): void {
   const { ts, tts, tbs, database, boardTitle, configDir, boardEventService, attentionStateService } = services;
 
-  app.get('/', (c) => {
+  const handler = (c: Context) => {
     const tasksByStatus = buildTasksByStatus(ts.listTasks({ status: NON_ARCHIVE_STATUSES }, 'id', 'asc'));
     const boardConfig = readBoardConfig(configDir);
     const blockMap = buildBlockMap(tbs.getAllBlocks());
@@ -61,7 +61,10 @@ export function registerBoardPageRoutes(app: Hono, services: BoardServices): voi
       console.error('[boardPageRoutes] failed to render the board:', e);
       return c.text(e instanceof Error ? e.message : 'Failed to render the board', 500);
     }
-  });
+  };
+
+  app.get('/', handler);
+  app.get('/tasks/:id{[0-9]+}', handler);
 
   app.get('/api/board/stream', (c) => {
     const ptyService = services.ptySessionService;
