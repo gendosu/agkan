@@ -8,10 +8,10 @@ export function syncUrlToTask(taskId: number | null): void {
   history.pushState(null, '', taskId === null ? '/' : '/tasks/' + taskId);
 }
 
-export function clearUrlIfPointsTo(taskId: number): void {
-  if (parseTaskIdFromPath(location.pathname) === taskId) {
-    history.replaceState(null, '', '/');
-  }
+export function clearUrlIfPointsTo(taskId: number): boolean {
+  if (parseTaskIdFromPath(location.pathname) !== taskId) return false;
+  history.replaceState(null, '', '/');
+  return true;
 }
 
 export function initTaskUrl(handlers: {

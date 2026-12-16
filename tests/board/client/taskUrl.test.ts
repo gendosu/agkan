@@ -59,14 +59,14 @@ describe('clearUrlIfPointsTo', () => {
   it('replaces the URL with / when it points at the task', () => {
     history.replaceState(null, '', '/tasks/42');
     const before = history.length;
-    clearUrlIfPointsTo(42);
+    expect(clearUrlIfPointsTo(42)).toBe(true);
     expect(location.pathname).toBe('/');
     expect(history.length).toBe(before);
   });
 
   it('leaves the URL alone when it points at another task', () => {
     history.replaceState(null, '', '/tasks/7');
-    clearUrlIfPointsTo(42);
+    expect(clearUrlIfPointsTo(42)).toBe(false);
     expect(location.pathname).toBe('/tasks/7');
   });
 });

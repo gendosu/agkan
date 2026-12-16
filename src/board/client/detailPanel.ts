@@ -770,7 +770,7 @@ export async function openTaskDetail(taskId: string): Promise<void> {
     if (err instanceof DOMException && err.name === 'AbortError') return;
     console.error('[agkan] openTaskDetail failed for task', taskId, err);
     showToast('Failed to load task details');
-    clearUrlIfPointsTo(Number(taskId));
+    if (clearUrlIfPointsTo(Number(taskId))) closeDetailPanel();
   } finally {
     if (currentFetchController === controller) currentFetchController = null;
   }

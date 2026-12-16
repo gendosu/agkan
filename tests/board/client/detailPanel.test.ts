@@ -2894,6 +2894,21 @@ describe('task URL sync', () => {
     expect(document.getElementById('toast')?.textContent).toBe('Failed to load task details');
   });
 
+  it('closes the panel of another task when the task named in the URL fails to load', async () => {
+    const { openTaskDetail } = await import('../../../src/board/client/detailPanel');
+    await openTaskDetail('42');
+    history.pushState(null, '', '/tasks/99999');
+    const before = history.length;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 404 }));
+
+    await openTaskDetail('99999');
+
+    expect(location.pathname).toBe('/');
+    expect(history.length).toBe(before);
+    expect(document.getElementById('detail-panel')?.classList.contains('open')).toBe(false);
+  });
+
   it('leaves the URL alone when opening a task is aborted', async () => {
     history.replaceState(null, '', '/tasks/42');
     vi.mocked(fetch).mockRejectedValueOnce(new DOMException('aborted', 'AbortError'));
