@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
 
     steps:
       - name: Resolve release tag
@@ -45,15 +46,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
           cache: 'pnpm'
-          registry-url: 'https://registry.npmjs.org'
-
-      # Fails fast on an invalid NPM_TOKEN, before the GitHub Release is created.
-      - name: Verify npm authentication
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm whoami
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -86,7 +80,6 @@ jobs:
 
       - name: Publish to npm
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ steps.tag.outputs.VERSION }}
         run: |
           PKG=$(node -p "require('./package.json').name")
@@ -94,7 +87,7 @@ jobs:
             echo "$PKG@$VERSION is already published; skipping"
             exit 0
           fi
-          pnpm publish --no-git-checks --access public
+          npm publish --access public
 
       - name: Create or update GitHub Release
         env:
