@@ -46,6 +46,8 @@ export const DEFAULT_MODEL_CATALOG: readonly ModelCatalogEntry[] = [
   { cli: 'claude', model: 'opus', efforts: CLAUDE_EFFORTS },
   { cli: 'claude', model: 'sonnet', efforts: CLAUDE_EFFORTS },
   { cli: 'claude', model: 'haiku', efforts: CLAUDE_EFFORTS },
+  { cli: 'claude', model: 'claude-opus-5-6', efforts: CLAUDE_EFFORTS },
+  { cli: 'claude', model: 'claude-sonnet-5-6', efforts: CLAUDE_EFFORTS },
   { cli: 'codex', model: 'gpt-6.3-astra', efforts: CODEX_EFFORTS_WITH_PERSISTENT },
   { cli: 'codex', model: 'gpt-6.2-sol', efforts: CODEX_EFFORTS },
   { cli: 'codex', model: 'gpt-6.2-astra', efforts: CODEX_EFFORTS },

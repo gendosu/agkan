@@ -15,12 +15,14 @@ const CODEX_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'];
 const CATALOG_WITH_CODEX: ModelCatalogEntry[] = DEFAULT_MODEL_CATALOG.map((e) => ({ ...e, efforts: [...e.efforts] }));
 
 describe('DEFAULT_MODEL_CATALOG', () => {
-  it('lists the four claude models, eleven codex models, agy models, then the grok models', () => {
+  it('lists the claude, codex, agy and grok models in order', () => {
     expect(DEFAULT_MODEL_CATALOG.map((e) => `${e.cli}[${e.model}]`)).toEqual([
       'claude[fable]',
       'claude[opus]',
       'claude[sonnet]',
       'claude[haiku]',
+      'claude[claude-opus-5-6]',
+      'claude[claude-sonnet-5-6]',
       'codex[gpt-6.3-astra]',
       'codex[gpt-6.2-sol]',
       'codex[gpt-6.2-astra]',
