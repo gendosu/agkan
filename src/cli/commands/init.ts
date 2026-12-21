@@ -74,6 +74,12 @@ models:
 #   - cli: claude
 #     model: haiku
 #     efforts: [low, medium, high, xhigh, max]
+#   - cli: claude
+#     model: claude-opus-5-6
+#     efforts: [low, medium, high, xhigh, max]
+#   - cli: claude
+#     model: claude-sonnet-5-6
+#     efforts: [low, medium, high, xhigh, max]
 #   - cli: codex
 #     model: gpt-6.3-astra
 #     efforts: [low, medium, high, xhigh, max, ultra, persistent]

@@ -94,6 +94,8 @@ describe('setupInitCommand', () => {
     expect(content).toContain('planning:\n    agent: claude\n    model: fable\n    effort: high');
     expect(content).toContain('run:\n    agent: codex\n    model: gpt-6-astra\n    effort: high');
     expect(content).toContain('# modelCatalog:');
+    expect(content).toContain('#     model: claude-opus-5-6\n#     efforts: [low, medium, high, xhigh, max]');
+    expect(content).toContain('#     model: claude-sonnet-5-6\n#     efforts: [low, medium, high, xhigh, max]');
     expect(content).toContain('cli: agy');
     expect(content).toContain('#     model: gemini-4-hydrogen\n#     efforts: [low, medium, high, xhigh]');
     expect(content).toContain('#     model: gemini-pro-orchestrator-g1-pro\n#     efforts: []');

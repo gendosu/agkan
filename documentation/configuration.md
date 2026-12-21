@@ -285,6 +285,8 @@ Omitting `modelCatalog` uses this catalog:
 | claude | `opus` | `low`, `medium`, `high`, `xhigh`, `max` |
 | claude | `sonnet` | `low`, `medium`, `high`, `xhigh`, `max` |
 | claude | `haiku` | `low`, `medium`, `high`, `xhigh`, `max` |
+| claude | `claude-opus-5-6` | `low`, `medium`, `high`, `xhigh`, `max` |
+| claude | `claude-sonnet-5-6` | `low`, `medium`, `high`, `xhigh`, `max` |
 | codex | `gpt-6.3-astra` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra`, `persistent` |
 | codex | `gpt-6.2-sol` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
 | codex | `gpt-6.2-astra` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` |
