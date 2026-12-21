@@ -7,11 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.34.1] - 2026-12-19
+## [3.35.0] - 2026-12-22
 
 ### 追加
 
 - Claude Code の既定モデルカタログに Claude Opus 5.6 と Sonnet 5.6 を追加しました。
+
+## [3.34.1] - 2026-12-19
+
+### 追加
+
 - Board でタスク URL（`/tasks/<id>`）から詳細ペインを開けるようにした。URL は開いているタスクに連動し、共有、再読み込み、ブラウザの戻る・進むに対応する。
 
 ## [3.34.0] - 2026-12-12

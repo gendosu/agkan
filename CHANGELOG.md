@@ -7,11 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [3.34.1] - 2026-12-19
+## [3.35.0] - 2026-12-22
 
 ### Added
 
 - Added Claude Opus 5.6 and Sonnet 5.6 to the default model catalog for Claude Code.
+
+## [3.34.1] - 2026-12-19
+
+### Added
+
 - Board: open a task's detail panel from its URL (`/tasks/<id>`). The URL follows the open task, so it can be shared, reloaded, and navigated with Back and Forward.
 
 ## [3.34.0] - 2026-12-12
