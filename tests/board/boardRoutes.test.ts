@@ -1566,6 +1566,11 @@ describe('GET /api/board/stream', () => {
 });
 
 describe('board cards children summary', () => {
+  function parseCards(columns: Array<{ html: string }>): HTMLElement[] {
+    const document: Document = new JSDOM(columns.map((c) => c.html).join('')).window.document;
+    return [...document.querySelectorAll<HTMLElement>('.card')];
+  }
+
   function seedParent(services: BoardServices) {
     const parent = services.ts.createTask({ title: 'Parent', status: 'in_progress' });
     services.ts.createTask({ title: 'C1', status: 'done', parent_id: parent.id });
@@ -1582,10 +1587,7 @@ describe('board cards children summary', () => {
     const data = (await (await app.fetch(new Request('http://localhost/api/board/cards'))).json()) as {
       columns: Array<{ status: string; html: string }>;
     };
-    const all = data.columns.map((c) => c.html).join('');
-    const document: Document = new JSDOM(all).window.document;
-    const cards = [...document.querySelectorAll<HTMLElement>('.card')];
-    const cardsWithProgress = cards.filter((card) => card.textContent?.includes('children done'));
+    const cardsWithProgress = parseCards(data.columns).filter((card) => card.textContent?.includes('children done'));
     expect(cardsWithProgress.map((card) => card.dataset.id)).toEqual([String(parent.id)]);
     expect(cardsWithProgress[0].textContent).toContain('2/3 children done');
   });
@@ -1598,7 +1600,9 @@ describe('board cards children summary', () => {
     const data = (await (await app.fetch(new Request('http://localhost/api/board/cards?priority=high'))).json()) as {
       columns: Array<{ html: string }>;
     };
-    expect(data.columns.map((c) => c.html).join('')).toContain('2/3 children done');
+    const cards = parseCards(data.columns);
+    expect(cards.map((card) => card.dataset.id)).toEqual([String(parent.id)]);
+    expect(cards[0].textContent).toContain('2/3 children done');
   });
 
   it('renders the summary in the initial page too', async () => {
