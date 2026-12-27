@@ -1566,8 +1566,8 @@ describe('GET /api/board/stream', () => {
 });
 
 describe('board cards children summary', () => {
-  function parseCards(columns: Array<{ html: string }>): HTMLElement[] {
-    const document: Document = new JSDOM(columns.map((c) => c.html).join('')).window.document;
+  function parseCards(html: string): HTMLElement[] {
+    const document: Document = new JSDOM(html).window.document;
     return [...document.querySelectorAll<HTMLElement>('.card')];
   }
 
@@ -1587,7 +1587,9 @@ describe('board cards children summary', () => {
     const data = (await (await app.fetch(new Request('http://localhost/api/board/cards'))).json()) as {
       columns: Array<{ status: string; html: string }>;
     };
-    const cardsWithProgress = parseCards(data.columns).filter((card) => card.textContent?.includes('children done'));
+    const cardsWithProgress = parseCards(data.columns.map((c) => c.html).join('')).filter((card) =>
+      card.textContent?.includes('children done')
+    );
     expect(cardsWithProgress.map((card) => card.dataset.id)).toEqual([String(parent.id)]);
     expect(cardsWithProgress[0].textContent).toContain('2/3 children done');
   });
@@ -1600,16 +1602,18 @@ describe('board cards children summary', () => {
     const data = (await (await app.fetch(new Request('http://localhost/api/board/cards?priority=high'))).json()) as {
       columns: Array<{ html: string }>;
     };
-    const cards = parseCards(data.columns);
+    const cards = parseCards(data.columns.map((c) => c.html).join(''));
     expect(cards.map((card) => card.dataset.id)).toEqual([String(parent.id)]);
     expect(cards[0].textContent).toContain('2/3 children done');
   });
 
   it('renders the summary in the initial page too', async () => {
     const services = buildServices();
-    seedParent(services);
+    const parent = seedParent(services);
     const html = await (await buildApp(services).fetch(new Request('http://localhost/'))).text();
-    expect(html).toContain('2/3 children done');
+    const cardsWithProgress = parseCards(html).filter((card) => card.textContent?.includes('children done'));
+    expect(cardsWithProgress.map((card) => card.dataset.id)).toEqual([String(parent.id)]);
+    expect(cardsWithProgress[0].textContent).toContain('2/3 children done');
   });
 });
 
