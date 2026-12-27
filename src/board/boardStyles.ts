@@ -93,6 +93,7 @@ export const BOARD_STYLES = `
     .claude-detail-btn { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px; border: 1px solid #d97706; background: #fef3c7; color: #d97706; cursor: pointer; line-height: 1.4; transition: background 0.15s; }
     .claude-detail-btn:hover { background: #fde68a; }
     .card-title { font-size: 13px; font-weight: 500; line-height: 1.4; word-break: break-word; }
+    .card-children { margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); }
     .card-tags { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; }
     .tag { background: var(--tag-bg); color: var(--tag-color); font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 10px; }
     .priority { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; text-transform: uppercase; }

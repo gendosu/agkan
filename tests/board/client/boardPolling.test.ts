@@ -355,6 +355,46 @@ describe('refreshBoardCards', () => {
     expect(showUpdateWarning).not.toHaveBeenCalled();
   });
 
+  it('updates the parent card without warning or reloading the open detail panel when only child progress changes', async () => {
+    const parentCard = (progress: string) =>
+      `<div class="card" data-id="1" data-status="backlog" data-updated-at="2026-01-01T00:00:00.000Z" data-children="${progress}">${progress} children done</div>`;
+    const column = document.getElementById('col-backlog')!;
+    column.innerHTML = parentCard('1/2');
+    const editingInput = document.createElement('input');
+    editingInput.id = 'detail-edit-title';
+    document.body.appendChild(editingInput);
+
+    const showUpdateWarning = vi.fn();
+    const renderDetailPanel = vi.fn();
+    registerDetailPanelCallbacks({
+      openTaskDetail: vi.fn(),
+      renderDetailPanel,
+      showUpdateWarning,
+      getDetailTaskId: vi.fn().mockReturnValue(1),
+      getDetailActiveTab: vi.fn().mockReturnValue('details'),
+      setActiveCard: vi.fn(),
+    });
+
+    const respondWith = (progress: string) =>
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: vi.fn().mockResolvedValue({
+          columns: [{ status: 'backlog', html: parentCard(progress), count: 1 }],
+        }),
+      });
+
+    global.fetch = respondWith('2/2');
+    await refreshBoardCards();
+    expect(column.textContent).toContain('2/2 children done');
+    expect(renderDetailPanel).not.toHaveBeenCalled();
+
+    editingInput.focus();
+    global.fetch = respondWith('0/2');
+    await refreshBoardCards();
+    expect(column.textContent).toContain('0/2 children done');
+    expect(showUpdateWarning).not.toHaveBeenCalled();
+  });
+
   it('refreshes open detail panel when only the displayed task card tags change (updated-at unchanged)', async () => {
     document.getElementById('col-backlog')!.innerHTML =
       '<div class="card" data-id="1" data-status="backlog" data-updated-at="2026-01-01T00:00:00.000Z"></div>';
@@ -713,6 +753,15 @@ describe('applyIncrementalCardUpdate', () => {
     const afterCard = body.querySelector('[data-id="1"]') as HTMLElement;
     expect(afterCard).not.toBe(originalCard);
     expect(afterCard?.querySelector('.card-title')?.textContent).toBe('Task One Updated');
+  });
+
+  it('shows the new child progress when only data-children changes (parent updated-at unchanged)', () => {
+    const body = makeBody();
+    const withChildren = (progress: string) =>
+      `<div class="card" data-id="1" data-status="backlog" data-updated-at="t" data-children="${progress}"><div class="card-children">${progress} children done</div></div>`;
+    applyIncrementalCardUpdate(body, withChildren('1/2'));
+    applyIncrementalCardUpdate(body, withChildren('2/2'));
+    expect(body.querySelector('.card-children')?.textContent).toBe('2/2 children done');
   });
 
   it('removes cards that are no longer present in new HTML', () => {

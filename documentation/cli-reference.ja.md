@@ -118,6 +118,8 @@ agkan task add "Fix bug in login" --json
 agkan task list
 ```
 
+子を持つタスクには `Children:` 行も表示されます（例: `Children: 8 (backlog 1, done 6, closed 1)`）。`--json` では、該当タスクに `children` オブジェクト（`total`、`by_status`、`completed` = done + closed）が付きます。数えるのは直接の子（アーカイブ済みを除く）のみで、一覧の絞り込みの影響は受けません。子を持たないタスクは変わりません。
+
 ツリー形式で表示（親子関係を含む）:
 ```bash
 agkan task list --tree

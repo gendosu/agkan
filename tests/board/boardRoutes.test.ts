@@ -2,6 +2,7 @@
  * Tests for boardRoutes module
  */
 
+import { JSDOM } from 'jsdom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Hono } from 'hono';
 import fs from 'fs';
@@ -1561,6 +1562,58 @@ describe('GET /api/board/stream', () => {
     expect(allText).toContain('event: running-tasks');
     controller.abort();
     reader.cancel();
+  });
+});
+
+describe('board cards children summary', () => {
+  function parseCards(html: string): HTMLElement[] {
+    const document: Document = new JSDOM(html).window.document;
+    return [...document.querySelectorAll<HTMLElement>('.card')];
+  }
+
+  function seedParent(services: BoardServices) {
+    const parent = services.ts.createTask({ title: 'Parent', status: 'in_progress' });
+    services.ts.createTask({ title: 'C1', status: 'done', parent_id: parent.id });
+    services.ts.createTask({ title: 'C2', status: 'closed', parent_id: parent.id });
+    services.ts.createTask({ title: 'C3', status: 'backlog', parent_id: parent.id });
+    return parent;
+  }
+
+  it('shows completed/total on the parent card and not on childless cards', async () => {
+    const services = buildServices();
+    const parent = seedParent(services);
+    services.ts.createTask({ title: 'Leaf', status: 'ready' });
+    const app = buildApp(services);
+    const data = (await (await app.fetch(new Request('http://localhost/api/board/cards'))).json()) as {
+      columns: Array<{ status: string; html: string }>;
+    };
+    const cardsWithProgress = parseCards(data.columns.map((c) => c.html).join('')).filter((card) =>
+      card.textContent?.includes('children done')
+    );
+    expect(cardsWithProgress.map((card) => card.dataset.id)).toEqual([String(parent.id)]);
+    expect(cardsWithProgress[0].textContent).toContain('2/3 children done');
+  });
+
+  it('counts children hidden by the card filters', async () => {
+    const services = buildServices();
+    const parent = seedParent(services);
+    services.ts.updateTask(parent.id, { priority: 'high' });
+    const app = buildApp(services);
+    const data = (await (await app.fetch(new Request('http://localhost/api/board/cards?priority=high'))).json()) as {
+      columns: Array<{ html: string }>;
+    };
+    const cards = parseCards(data.columns.map((c) => c.html).join(''));
+    expect(cards.map((card) => card.dataset.id)).toEqual([String(parent.id)]);
+    expect(cards[0].textContent).toContain('2/3 children done');
+  });
+
+  it('renders the summary in the initial page too', async () => {
+    const services = buildServices();
+    const parent = seedParent(services);
+    const html = await (await buildApp(services).fetch(new Request('http://localhost/'))).text();
+    const cardsWithProgress = parseCards(html).filter((card) => card.textContent?.includes('children done'));
+    expect(cardsWithProgress.map((card) => card.dataset.id)).toEqual([String(parent.id)]);
+    expect(cardsWithProgress[0].textContent).toContain('2/3 children done');
   });
 });
 

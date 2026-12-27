@@ -122,6 +122,8 @@ Display all tasks:
 agkan task list
 ```
 
+Tasks that have children also show a `Children:` line, e.g. `Children: 8 (backlog 1, done 6, closed 1)`. With `--json`, those tasks get a `children` object (`total`, `by_status`, `completed` = done + closed). Only direct, non-archived children are counted, and list filters do not affect the counts. Tasks without children are unchanged.
+
 Display in tree format (including parent-child relationships):
 ```bash
 agkan task list --tree

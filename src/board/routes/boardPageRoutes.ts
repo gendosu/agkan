@@ -8,6 +8,7 @@ import {
   buildBlockMap,
 } from '../boardRenderer';
 import { readBoardConfig } from '../boardConfig';
+import { buildChildSummaryMap } from '../../utils/child-summary';
 import { BoardServices, NON_ARCHIVE_STATUSES } from './shared';
 
 type BoardCardFilters = {
@@ -52,11 +53,21 @@ export function registerBoardPageRoutes(app: Hono, services: BoardServices): voi
   const { ts, tts, tbs, database, boardTitle, configDir, boardEventService, attentionStateService } = services;
 
   const handler = (c: Context) => {
-    const tasksByStatus = buildTasksByStatus(ts.listTasks({ status: NON_ARCHIVE_STATUSES }, 'id', 'asc'));
+    const tasks = ts.listTasks({ status: NON_ARCHIVE_STATUSES }, 'id', 'asc');
+    const tasksByStatus = buildTasksByStatus(tasks);
     const boardConfig = readBoardConfig(configDir);
     const blockMap = buildBlockMap(tbs.getAllBlocks());
     try {
-      return c.html(renderBoard(tasksByStatus, tts.getAllTaskTags(), boardTitle, boardConfig.theme, blockMap));
+      return c.html(
+        renderBoard(
+          tasksByStatus,
+          tts.getAllTaskTags(),
+          boardTitle,
+          boardConfig.theme,
+          blockMap,
+          buildChildSummaryMap(tasks)
+        )
+      );
     } catch (e) {
       console.error('[boardPageRoutes] failed to render the board:', e);
       return c.text(e instanceof Error ? e.message : 'Failed to render the board', 500);
@@ -164,9 +175,17 @@ export function registerBoardPageRoutes(app: Hono, services: BoardServices): voi
       assignee: c.req.query('assignee'),
       search: c.req.query('search'),
     });
-    const tasksByStatus = buildTasksByStatus(ts.listTasks(filters, 'id', 'asc'));
+    const tasks = ts.listTasks(filters, 'id', 'asc');
+    const isFiltered = Object.keys(filters).some((key) => key !== 'status');
+    const allTasks = isFiltered ? ts.listTasks({ status: NON_ARCHIVE_STATUSES }, 'id', 'asc') : tasks;
+    const tasksByStatus = buildTasksByStatus(tasks);
     const blockMap = buildBlockMap(tbs.getAllBlocks());
-    const columns = buildBoardCardsPayload(tasksByStatus, tts.getAllTaskTags(), blockMap);
+    const columns = buildBoardCardsPayload(
+      tasksByStatus,
+      tts.getAllTaskTags(),
+      blockMap,
+      buildChildSummaryMap(allTasks)
+    );
     return c.json({ columns });
   });
 

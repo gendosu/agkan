@@ -109,6 +109,7 @@ interface CardWatchAttrs {
   tagIds: string;
   blockedBy: string;
   blocking: string;
+  children: string;
 }
 
 function readCardWatchAttrs(card: HTMLElement): CardWatchAttrs {
@@ -117,12 +118,17 @@ function readCardWatchAttrs(card: HTMLElement): CardWatchAttrs {
     tagIds: card.dataset.tagIds ?? '',
     blockedBy: card.dataset.blockedBy ?? '',
     blocking: card.dataset.blocking ?? '',
+    children: card.dataset.children ?? '',
   };
 }
 
 function cardWatchAttrsEqual(a: CardWatchAttrs, b: CardWatchAttrs): boolean {
   return (
-    a.updatedAt === b.updatedAt && a.tagIds === b.tagIds && a.blockedBy === b.blockedBy && a.blocking === b.blocking
+    a.updatedAt === b.updatedAt &&
+    a.tagIds === b.tagIds &&
+    a.blockedBy === b.blockedBy &&
+    a.blocking === b.blocking &&
+    a.children === b.children
   );
 }
 
@@ -217,7 +223,8 @@ function snapshotDetailCard(taskId: number): DetailCardSnapshot | null {
 // rule out a change, so we conservatively report a change and let the panel refresh.
 function didDetailCardChange(before: DetailCardSnapshot | null, after: DetailCardSnapshot | null): boolean {
   if (before === null || after === null) return true;
-  return !cardWatchAttrsEqual(before, after) || before.status !== after.status;
+  // The panel does not show child progress, so a child-only change must not reload it or warn.
+  return !cardWatchAttrsEqual(before, { ...after, children: before.children }) || before.status !== after.status;
 }
 
 // Refreshes the open detail panel only if the detail task's own card changed —

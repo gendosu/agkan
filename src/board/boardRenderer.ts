@@ -1,6 +1,7 @@
 import path from 'path';
 import { Task, TaskStatus, PRIORITIES, PRIORITY_ORDER } from '../models';
 import { Tag } from '../models/Tag';
+import type { ChildSummary } from '../utils/child-summary';
 import { StorageBackend } from '../db/types/repository';
 import { BOARD_STYLES } from './boardStyles';
 import { BOARD_FAVICON_BASE64 } from './boardFavicon';
@@ -46,7 +47,13 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#039;');
 }
 
-export function renderCard(task: Task, tags: Tag[], blockedByIds: number[] = [], blockingIds: number[] = []): string {
+export function renderCard(
+  task: Task,
+  tags: Tag[],
+  blockedByIds: number[] = [],
+  blockingIds: number[] = [],
+  childSummary?: ChildSummary
+): string {
   const priority = task.priority;
   const priorityBadge = priority
     ? `<span class="priority priority-${escapeHtml(priority)}">${escapeHtml(priority)}</span>`
@@ -55,6 +62,12 @@ export function renderCard(task: Task, tags: Tag[], blockedByIds: number[] = [],
   const dataTagIds = tags.length > 0 ? ` data-tag-ids="${tags.map((t) => t.id).join(',')}"` : '';
   const dataBlockedBy = blockedByIds.length > 0 ? ` data-blocked-by="${blockedByIds.join(',')}"` : '';
   const dataBlocking = blockingIds.length > 0 ? ` data-blocking="${blockingIds.join(',')}"` : '';
+  // Child status changes never touch the parent's updated_at, so the polling diff
+  // watches this attribute to know when to redraw the card.
+  const dataChildren = childSummary ? ` data-children="${childSummary.completed}/${childSummary.total}"` : '';
+  const childrenBadge = childSummary
+    ? `<div class="card-children" title="Direct children in done or closed">${childSummary.completed}/${childSummary.total} children done</div>`
+    : '';
 
   let cardActions = '';
   if (['ready', 'in_progress'].includes(task.status)) {
@@ -64,7 +77,7 @@ export function renderCard(task: Task, tags: Tag[], blockedByIds: number[] = [],
   }
 
   return `
-    <div class="card" draggable="true" data-id="${task.id}" data-status="${task.status}" data-updated-at="${escapeHtml(task.updated_at)}"${dataTagIds}${dataBlockedBy}${dataBlocking}>
+    <div class="card" draggable="true" data-id="${task.id}" data-status="${task.status}" data-updated-at="${escapeHtml(task.updated_at)}"${dataTagIds}${dataBlockedBy}${dataBlocking}${dataChildren}>
       <div class="card-header">
         <span class="card-id">#${task.id}</span>
         ${priorityBadge}
@@ -72,6 +85,7 @@ export function renderCard(task: Task, tags: Tag[], blockedByIds: number[] = [],
         ${cardActions}
       </div>
       <div class="card-title">${escapeHtml(task.title)}</div>
+      ${childrenBadge}
       ${tagBadges ? `<div class="card-tags">${tagBadges}</div>` : ''}
     </div>`;
 }
@@ -80,14 +94,15 @@ export function renderColumn(
   status: BoardStatus,
   tasks: Task[],
   tagMap: Map<number, Tag[]>,
-  blockMap: Map<number, { blockedBy: number[]; blocking: number[] }> = new Map()
+  blockMap: Map<number, { blockedBy: number[]; blocking: number[] }> = new Map(),
+  childSummaryMap: Map<number, ChildSummary> = new Map()
 ): string {
   const color = STATUS_COLORS[status];
   const label = STATUS_LABELS[status];
   const cards = tasks
     .map((t) => {
       const blockRels = blockMap.get(t.id) || { blockedBy: [], blocking: [] };
-      return renderCard(t, tagMap.get(t.id) || [], blockRels.blockedBy, blockRels.blocking);
+      return renderCard(t, tagMap.get(t.id) || [], blockRels.blockedBy, blockRels.blocking, childSummaryMap.get(t.id));
     })
     .join('');
 
@@ -360,7 +375,8 @@ export function renderBoard(
   tagMap: Map<number, Tag[]>,
   boardTitle?: string,
   theme?: string,
-  blockMap: Map<number, { blockedBy: number[]; blocking: number[] }> = new Map()
+  blockMap: Map<number, { blockedBy: number[]; blocking: number[] }> = new Map(),
+  childSummaryMap: Map<number, ChildSummary> = new Map()
 ): string {
   const config = loadConfig();
   const catalog = resolveModelCatalog(config);
@@ -370,7 +386,7 @@ export function renderBoard(
     run: readPhaseSettings(config, 'run'),
   };
   const columns = STATUSES.map((status) =>
-    renderColumn(status, tasksByStatus.get(status) || [], tagMap, blockMap)
+    renderColumn(status, tasksByStatus.get(status) || [], tagMap, blockMap, childSummaryMap)
   ).join('');
   const dataThemeAttr = theme === 'dark' || theme === 'light' ? ` data-theme="${theme}"` : '';
   const pageTitle = buildPageTitle(boardTitle || path.basename(resolveProjectRoot()));
@@ -406,14 +422,21 @@ export function sortByPriority(tasks: Task[]): Task[] {
 export function buildBoardCardsPayload(
   tasksByStatus: Map<TaskStatus, Task[]>,
   tagMap: Map<number, Tag[]>,
-  blockMap: Map<number, { blockedBy: number[]; blocking: number[] }> = new Map()
+  blockMap: Map<number, { blockedBy: number[]; blocking: number[] }> = new Map(),
+  childSummaryMap: Map<number, ChildSummary> = new Map()
 ): { status: BoardStatus; html: string; count: number }[] {
   return STATUSES.map((status) => {
     const tasks = tasksByStatus.get(status) || [];
     const html = tasks
       .map((t) => {
         const blockRels = blockMap.get(t.id) || { blockedBy: [], blocking: [] };
-        return renderCard(t, tagMap.get(t.id) || [], blockRels.blockedBy, blockRels.blocking);
+        return renderCard(
+          t,
+          tagMap.get(t.id) || [],
+          blockRels.blockedBy,
+          blockRels.blocking,
+          childSummaryMap.get(t.id)
+        );
       })
       .join('');
     return { status, html, count: tasks.length };

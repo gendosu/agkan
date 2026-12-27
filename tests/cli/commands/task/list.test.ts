@@ -2,6 +2,7 @@
  * Tests for task list command handler
  */
 
+import { stripVTControlCharacters } from 'node:util';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Command } from 'commander';
 import { setupTaskListCommand } from '../../../../src/cli/commands/task/list';
@@ -1869,5 +1870,84 @@ describe('setupTaskListCommand', () => {
     const parsed = JSON.parse(consoleLogs[0]);
     expect(parsed.filters.meta).toEqual(['env=production']);
     expect(parsed.filters.unblocked).toBe(true);
+  });
+
+  describe('children summary', () => {
+    async function run(args: string[]): Promise<string> {
+      const logs: string[] = [];
+      const originalLog = console.log;
+      console.log = (...a: unknown[]) => logs.push(a.join(' '));
+      const originalExit = process.exit;
+      process.exit = (() => {}) as never;
+      try {
+        await program.parseAsync(['node', 'test', 'task', 'list', ...args]);
+      } finally {
+        console.log = originalLog;
+        process.exit = originalExit;
+      }
+      return logs.join('\n');
+    }
+
+    function seed() {
+      const ts = new TaskService();
+      const parent = ts.createTask({ title: 'Parent', status: 'in_progress' });
+      ts.createTask({ title: 'C1', status: 'done', parent_id: parent.id });
+      ts.createTask({ title: 'C2', status: 'done', parent_id: parent.id });
+      ts.createTask({ title: 'C3', status: 'closed', parent_id: parent.id });
+      ts.createTask({ title: 'C4', status: 'backlog', parent_id: parent.id });
+      const archived = ts.createTask({ title: 'C5', status: 'done', parent_id: parent.id });
+      getDatabase().exec(`UPDATE tasks SET is_archived = 1 WHERE id = ${archived.id}`);
+      ts.createTask({ title: 'Leaf', status: 'ready' });
+      return parent;
+    }
+
+    it('prints a Children line only for tasks that have children', async () => {
+      const parent = seed();
+      const output = stripVTControlCharacters(await run([]));
+      const rowsWithChildren = output.split(/─{10,}/).filter((row) => row.includes('Children:'));
+      expect(rowsWithChildren).toHaveLength(1);
+      expect(rowsWithChildren[0].trimStart().startsWith(`[${parent.id}] Parent`)).toBe(true);
+      expect(rowsWithChildren[0]).toContain('Children: 4 (backlog 1, done 2, closed 1)');
+    });
+
+    it('adds children to JSON for parents only, leaving other tasks unchanged', async () => {
+      const parent = seed();
+      const parsed = JSON.parse(await run(['--json']));
+      const byTitle = Object.fromEntries(parsed.tasks.map((t: { title: string }) => [t.title, t]));
+      expect(byTitle['Parent'].children).toEqual({
+        total: 4,
+        by_status: { backlog: 1, done: 2, closed: 1 },
+        completed: 3,
+      });
+      expect(byTitle['Leaf']).not.toHaveProperty('children');
+      expect(byTitle['C4']).not.toHaveProperty('children');
+      expect(byTitle['C4'].parent_id).toBe(parent.id);
+    });
+
+    it('counts direct children only, not grandchildren', async () => {
+      const ts = new TaskService();
+      const parent = ts.createTask({ title: 'Parent', status: 'in_progress' });
+      const child = ts.createTask({ title: 'Child', status: 'ready', parent_id: parent.id });
+      ts.createTask({ title: 'Grandchild', status: 'done', parent_id: child.id });
+      const parsed = JSON.parse(await run(['--json']));
+      const byTitle = Object.fromEntries(parsed.tasks.map((t: { title: string }) => [t.title, t]));
+      expect(byTitle['Parent'].children).toEqual({ total: 1, by_status: { ready: 1 }, completed: 0 });
+      expect(byTitle['Child'].children).toEqual({ total: 1, by_status: { done: 1 }, completed: 1 });
+    });
+
+    it('is not affected by status filters that hide the children', async () => {
+      seed();
+      const parsed = JSON.parse(await run(['--json', '--status', 'in_progress']));
+      expect(parsed.tasks).toHaveLength(1);
+      expect(parsed.tasks[0].children.total).toBe(4);
+    });
+
+    it('does not change --tree JSON', async () => {
+      seed();
+      const parsed = JSON.parse(await run(['--json', '--tree']));
+      const parent = parsed.tasks.find((t: { title: string }) => t.title === 'Parent');
+      expect(parent.children.map((c: { title: string }) => c.title)).toEqual(['C1', 'C2', 'C3', 'C4']);
+      expect(JSON.stringify(parsed)).not.toContain('"by_status"');
+    });
   });
 });
