@@ -2,6 +2,7 @@
  * Tests for task list command handler
  */
 
+import { stripVTControlCharacters } from 'node:util';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Command } from 'commander';
 import { setupTaskListCommand } from '../../../../src/cli/commands/task/list';
@@ -1902,7 +1903,7 @@ describe('setupTaskListCommand', () => {
 
     it('prints a Children line only for tasks that have children', async () => {
       seed();
-      const output = await run([]);
+      const output = stripVTControlCharacters(await run([]));
       expect(output).toContain('Children: 4 (backlog 1, done 2, closed 1)');
       expect(output.match(/Children:/g)).toHaveLength(1);
     });
