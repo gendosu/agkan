@@ -1902,10 +1902,12 @@ describe('setupTaskListCommand', () => {
     }
 
     it('prints a Children line only for tasks that have children', async () => {
-      seed();
+      const parent = seed();
       const output = stripVTControlCharacters(await run([]));
-      expect(output).toContain('Children: 4 (backlog 1, done 2, closed 1)');
-      expect(output.match(/Children:/g)).toHaveLength(1);
+      const rowsWithChildren = output.split(/─{10,}/).filter((row) => row.includes('Children:'));
+      expect(rowsWithChildren).toHaveLength(1);
+      expect(rowsWithChildren[0].trimStart().startsWith(`[${parent.id}] Parent`)).toBe(true);
+      expect(rowsWithChildren[0]).toContain('Children: 4 (backlog 1, done 2, closed 1)');
     });
 
     it('adds children to JSON for parents only, leaving other tasks unchanged', async () => {
