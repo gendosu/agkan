@@ -7,7 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.36.0] - 2026-12-27
+
 ### 追加
+
 - `agkan task list` で、子を持つタスクに `Children: N (ステータス別の件数)` を表示し、`task list --json` の該当タスクに `children`（`total` / `by_status` / `completed`）を追加。ボードのカードには `completed/total children done` を表示。集計対象は直接の子（アーカイブ済みを除く）で、一覧の絞り込みの影響を受けない。`done` と `closed` を完了として数える
 
 ## [3.35.0] - 2026-12-22
