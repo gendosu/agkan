@@ -53,7 +53,8 @@ export function registerBoardPageRoutes(app: Hono, services: BoardServices): voi
   const { ts, tts, tbs, database, boardTitle, configDir, boardEventService, attentionStateService } = services;
 
   const handler = (c: Context) => {
-    const tasksByStatus = buildTasksByStatus(ts.listTasks({ status: NON_ARCHIVE_STATUSES }, 'id', 'asc'));
+    const tasks = ts.listTasks({ status: NON_ARCHIVE_STATUSES }, 'id', 'asc');
+    const tasksByStatus = buildTasksByStatus(tasks);
     const boardConfig = readBoardConfig(configDir);
     const blockMap = buildBlockMap(tbs.getAllBlocks());
     try {
@@ -64,7 +65,7 @@ export function registerBoardPageRoutes(app: Hono, services: BoardServices): voi
           boardTitle,
           boardConfig.theme,
           blockMap,
-          buildChildSummaryMap(ts.listTasks({}, 'id', 'asc'))
+          buildChildSummaryMap(tasks)
         )
       );
     } catch (e) {
@@ -174,13 +175,16 @@ export function registerBoardPageRoutes(app: Hono, services: BoardServices): voi
       assignee: c.req.query('assignee'),
       search: c.req.query('search'),
     });
-    const tasksByStatus = buildTasksByStatus(ts.listTasks(filters, 'id', 'asc'));
+    const tasks = ts.listTasks(filters, 'id', 'asc');
+    const isFiltered = Object.keys(filters).some((key) => key !== 'status');
+    const allTasks = isFiltered ? ts.listTasks({ status: NON_ARCHIVE_STATUSES }, 'id', 'asc') : tasks;
+    const tasksByStatus = buildTasksByStatus(tasks);
     const blockMap = buildBlockMap(tbs.getAllBlocks());
     const columns = buildBoardCardsPayload(
       tasksByStatus,
       tts.getAllTaskTags(),
       blockMap,
-      buildChildSummaryMap(ts.listTasks({}, 'id', 'asc'))
+      buildChildSummaryMap(allTasks)
     );
     return c.json({ columns });
   });
