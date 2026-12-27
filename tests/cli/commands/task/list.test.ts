@@ -1932,6 +1932,8 @@ describe('setupTaskListCommand', () => {
     it('does not change --tree JSON', async () => {
       seed();
       const parsed = JSON.parse(await run(['--json', '--tree']));
+      const parent = parsed.tasks.find((t: { title: string }) => t.title === 'Parent');
+      expect(parent.children.map((c: { title: string }) => c.title)).toEqual(['C1', 'C2', 'C3', 'C4']);
       expect(JSON.stringify(parsed)).not.toContain('"by_status"');
     });
   });
