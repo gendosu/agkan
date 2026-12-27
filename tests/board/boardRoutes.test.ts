@@ -1575,15 +1575,17 @@ describe('board cards children summary', () => {
 
   it('shows completed/total on the parent card and not on childless cards', async () => {
     const services = buildServices();
-    seedParent(services);
+    const parent = seedParent(services);
     services.ts.createTask({ title: 'Leaf', status: 'ready' });
     const app = buildApp(services);
     const data = (await (await app.fetch(new Request('http://localhost/api/board/cards'))).json()) as {
       columns: Array<{ status: string; html: string }>;
     };
     const all = data.columns.map((c) => c.html).join('');
-    expect(all.match(/children done/g)).toHaveLength(1);
-    expect(all).toContain('2/3 children done');
+    const cardsWithProgress = all.split('<div class="card" ').filter((card) => card.includes('children done'));
+    expect(cardsWithProgress).toHaveLength(1);
+    expect(cardsWithProgress[0]).toContain(`data-id="${parent.id}"`);
+    expect(cardsWithProgress[0]).toContain('2/3 children done');
   });
 
   it('counts children hidden by the card filters', async () => {
