@@ -223,7 +223,8 @@ function snapshotDetailCard(taskId: number): DetailCardSnapshot | null {
 // rule out a change, so we conservatively report a change and let the panel refresh.
 function didDetailCardChange(before: DetailCardSnapshot | null, after: DetailCardSnapshot | null): boolean {
   if (before === null || after === null) return true;
-  return !cardWatchAttrsEqual(before, after) || before.status !== after.status;
+  // The panel does not show child progress, so a child-only change must not reload it or warn.
+  return !cardWatchAttrsEqual(before, { ...after, children: before.children }) || before.status !== after.status;
 }
 
 // Refreshes the open detail panel only if the detail task's own card changed —
