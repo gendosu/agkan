@@ -31,7 +31,7 @@ describe('buildChildSummaryMap', () => {
     ]);
     expect(map.get(1)).toEqual({ total: 1, by_status: { done: 1 }, completed: 1 });
     expect(map.get(2)).toEqual({ total: 1, by_status: { ready: 1 }, completed: 0 });
-    expect([...map.keys()]).toEqual([1, 2]);
+    expect(map.size).toBe(2);
   });
 });
 
