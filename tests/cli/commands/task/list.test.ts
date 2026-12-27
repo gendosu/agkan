@@ -1924,6 +1924,17 @@ describe('setupTaskListCommand', () => {
       expect(byTitle['C4'].parent_id).toBe(parent.id);
     });
 
+    it('counts direct children only, not grandchildren', async () => {
+      const ts = new TaskService();
+      const parent = ts.createTask({ title: 'Parent', status: 'in_progress' });
+      const child = ts.createTask({ title: 'Child', status: 'ready', parent_id: parent.id });
+      ts.createTask({ title: 'Grandchild', status: 'done', parent_id: child.id });
+      const parsed = JSON.parse(await run(['--json']));
+      const byTitle = Object.fromEntries(parsed.tasks.map((t: { title: string }) => [t.title, t]));
+      expect(byTitle['Parent'].children).toEqual({ total: 1, by_status: { ready: 1 }, completed: 0 });
+      expect(byTitle['Child'].children).toEqual({ total: 1, by_status: { done: 1 }, completed: 1 });
+    });
+
     it('is not affected by status filters that hide the children', async () => {
       seed();
       const parsed = JSON.parse(await run(['--json', '--status', 'in_progress']));
