@@ -2,6 +2,7 @@
  * Tests for boardRoutes module
  */
 
+import { JSDOM } from 'jsdom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Hono } from 'hono';
 import fs from 'fs';
@@ -1582,10 +1583,11 @@ describe('board cards children summary', () => {
       columns: Array<{ status: string; html: string }>;
     };
     const all = data.columns.map((c) => c.html).join('');
-    const cardsWithProgress = all.split('<div class="card" ').filter((card) => card.includes('children done'));
-    expect(cardsWithProgress).toHaveLength(1);
-    expect(cardsWithProgress[0]).toContain(`data-id="${parent.id}"`);
-    expect(cardsWithProgress[0]).toContain('2/3 children done');
+    const document: Document = new JSDOM(all).window.document;
+    const cards = [...document.querySelectorAll<HTMLElement>('.card')];
+    const cardsWithProgress = cards.filter((card) => card.textContent?.includes('children done'));
+    expect(cardsWithProgress.map((card) => card.dataset.id)).toEqual([String(parent.id)]);
+    expect(cardsWithProgress[0].textContent).toContain('2/3 children done');
   });
 
   it('counts children hidden by the card filters', async () => {
