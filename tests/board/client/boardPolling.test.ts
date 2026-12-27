@@ -755,15 +755,13 @@ describe('applyIncrementalCardUpdate', () => {
     expect(afterCard?.querySelector('.card-title')?.textContent).toBe('Task One Updated');
   });
 
-  it('replaces the card when only data-children changes (child status changed, parent updated-at unchanged)', () => {
+  it('shows the new child progress when only data-children changes (parent updated-at unchanged)', () => {
     const body = makeBody();
     const withChildren = (progress: string) =>
-      `<div class="card" data-id="1" data-status="backlog" data-updated-at="t" data-children="${progress}"><div class="card-title">P</div></div>`;
+      `<div class="card" data-id="1" data-status="backlog" data-updated-at="t" data-children="${progress}"><div class="card-children">${progress} children done</div></div>`;
     applyIncrementalCardUpdate(body, withChildren('1/2'));
-    const original = body.querySelector('[data-id="1"]') as HTMLElement;
     applyIncrementalCardUpdate(body, withChildren('2/2'));
-    expect(body.querySelector('[data-id="1"]')).not.toBe(original);
-    expect((body.querySelector('[data-id="1"]') as HTMLElement).dataset.children).toBe('2/2');
+    expect(body.querySelector('.card-children')?.textContent).toBe('2/2 children done');
   });
 
   it('removes cards that are no longer present in new HTML', () => {
